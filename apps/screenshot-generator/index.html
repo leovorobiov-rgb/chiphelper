@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Генератор скриншотов с фоном</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            background: #10151f;
+            color: #e8edf7;
+            font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            padding: 20px;
+        }
+
+        .app {
+            width: min(1120px, 100%);
+            margin: 0 auto;
+            background: #172033;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.38);
+            padding: 24px;
+        }
+
+        .header {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        h1 {
+            color: #f5f7fb;
+            font-size: 25px;
+            font-weight: 650;
+            line-height: 1.2;
+        }
+
+        .sub {
+            color: #98a5ba;
+            font-size: 14px;
+            margin-top: 6px;
+        }
+
+        .status {
+            min-height: 20px;
+            color: #a9b7ce;
+            font-size: 13px;
+            text-align: right;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 380px minmax(0, 1fr);
+            gap: 22px;
+        }
+
+        .panel {
+            background: #111a2a;
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .panel + .panel {
+            margin-top: 16px;
+        }
+
+        h2 {
+            color: #c6d0e2;
+            font-size: 15px;
+            font-weight: 650;
+            margin-bottom: 12px;
+        }
+
+        .drop-zone {
+            min-height: 152px;
+            border: 2px dashed #3f4f6b;
+            border-radius: 12px;
+            background: #17243a;
+            color: #aab6ca;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s, transform 0.2s;
+        }
+
+        .drop-zone.compact {
+            min-height: 118px;
+        }
+
+        .drop-zone.dragover {
+            border-color: #7da1ff;
+            background: #203152;
+            transform: translateY(-1px);
+        }
+
+        .drop-zone:focus-visible,
+        .btn:focus-visible,
+        .remove-btn:focus-visible {
+            outline: 2px solid #8fb0ff;
+            outline-offset: 3px;
+        }
+
+        .icon {
+            font-size: 32px;
+            line-height: 1;
+        }
+
+        .hint {
+            font-size: 14px;
+            font-weight: 650;
+        }
+
+        .small {
+            color: #738198;
+            font-size: 12px;
+        }
+
+        .list {
+            margin-top: 14px;
+            display: grid;
+            gap: 8px;
+        }
+
+        .list-head {
+            color: #8f9db4;
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 13px;
+        }
+
+        .empty {
+            color: #6f7b8d;
+            font-size: 13px;
+            padding: 12px 0 4px;
+        }
+
+        .shot-item {
+            display: grid;
+            grid-template-columns: 38px minmax(0, 1fr) 30px;
+            align-items: center;
+            gap: 10px;
+            min-height: 46px;
+            background: #1a2942;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 10px;
+            padding: 6px;
+        }
+
+        .shot-item img {
+            width: 34px;
+            height: 34px;
+            border-radius: 7px;
+            object-fit: cover;
+        }
+
+        .shot-name {
+            color: #dce5f2;
+            font-size: 13px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .remove-btn {
+            width: 28px;
+            height: 28px;
+            border: 0;
+            border-radius: 8px;
+            background: #412030;
+            color: #ff9aab;
+            cursor: pointer;
+            font-size: 18px;
+            line-height: 1;
+        }
+
+        .background-preview {
+            width: 100%;
+            height: 64px;
+            object-fit: cover;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            margin-top: 12px;
+            display: none;
+        }
+
+        .canvas-panel {
+            min-width: 0;
+        }
+
+        .canvas-wrap {
+            width: 100%;
+            aspect-ratio: 1200 / 800;
+            background: #0d1421;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 42px rgba(0, 0, 0, 0.3);
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .file-info {
+            min-height: 18px;
+            color: #8d9ab0;
+            font-size: 12px;
+            line-height: 1.45;
+            margin-top: 12px;
+            overflow-wrap: anywhere;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .btn {
+            min-height: 40px;
+            border: 0;
+            border-radius: 10px;
+            color: #fff;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 650;
+            padding: 9px 16px;
+            transition: opacity 0.2s, transform 0.2s, filter 0.2s;
+        }
+
+        .btn:hover:not(:disabled) {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.42;
+        }
+
+        .btn.primary {
+            background: #23895d;
+        }
+
+        .btn.secondary {
+            background: #2c4770;
+        }
+
+        .btn.danger {
+            background: #963b4d;
+        }
+
+        @media (max-width: 900px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            .header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .status {
+                text-align: left;
+            }
+        }
+
+        @media (max-width: 560px) {
+            body {
+                padding: 12px;
+            }
+
+            .app {
+                padding: 16px;
+                border-radius: 12px;
+            }
+
+            .controls {
+                display: grid;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="app">
+        <header class="header">
+            <div>
+                <h1>Генератор скриншотов</h1>
+                <p class="sub">Canvas 1200x800 px, до 3 изображений, экспорт в PNG</p>
+            </div>
+            <div class="status" id="status" role="status" aria-live="polite"></div>
+        </header>
+
+        <div class="layout">
+            <section>
+                <div class="panel">
+                    <h2>Скриншоты</h2>
+                    <div class="drop-zone" id="dropZone" tabindex="0" role="button" aria-label="Загрузить скриншоты">
+                        <div class="icon">▧</div>
+                        <div class="hint">Перетащите изображения или кликните</div>
+                        <div class="small">PNG, JPG, WEBP, GIF. Максимум 3 файла.</div>
+                    </div>
+
+                    <div class="list">
+                        <div class="list-head">
+                            <span>Загружено</span>
+                            <span><span id="countLabel">0</span>/3</span>
+                        </div>
+                        <div id="screenshotsContainer"></div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h2>Фон</h2>
+                    <div class="drop-zone compact" id="bgDropZone" tabindex="0" role="button" aria-label="Загрузить фон">
+                        <div class="icon">▣</div>
+                        <div class="hint">Перетащите фон или кликните</div>
+                        <div class="small">Если фон не выбран, используется фон из проекта.</div>
+                    </div>
+                    <img class="background-preview" id="bgPreview" alt="" />
+                    <div class="controls">
+                        <button class="btn secondary" id="resetBgBtn" type="button">Сбросить фон</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel canvas-panel">
+                <h2>Превью</h2>
+                <div class="canvas-wrap">
+                    <canvas id="previewCanvas" width="1200" height="800"></canvas>
+                </div>
+                <div class="file-info" id="fileInfo"></div>
+                <div class="controls">
+                    <button class="btn danger" id="clearBtn" type="button">Очистить все</button>
+                    <button class="btn primary" id="downloadBtn" type="button">Скачать PNG</button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const dropZone = document.getElementById("dropZone");
+            const bgDropZone = document.getElementById("bgDropZone");
+            const canvas = document.getElementById("previewCanvas");
+            const ctx = canvas.getContext("2d");
+            const fileInfo = document.getElementById("fileInfo");
+            const clearBtn = document.getElementById("clearBtn");
+            const downloadBtn = document.getElementById("downloadBtn");
+            const screenshotsContainer = document.getElementById("screenshotsContainer");
+            const countLabel = document.getElementById("countLabel");
+            const bgPreview = document.getElementById("bgPreview");
+            const resetBgBtn = document.getElementById("resetBgBtn");
+            const status = document.getElementById("status");
+
+            const MAX_FILES = 3;
+            const MAX_FILE_SIZE = 20 * 1024 * 1024;
+            const CANVAS_W = 1200;
+            const CANVAS_H = 800;
+            const SCREENSHOT_MAX_RATIO = 0.85;
+            const DEFAULT_BACKGROUND_URL = "assets/background.jpg";
+
+            let screenshots = [];
+            let backgroundImage = null;
+            let backgroundName = "assets/background.jpg";
+            let hasCustomBackground = false;
+            let nextId = 1;
+
+            function setStatus(message) {
+                status.textContent = message || "";
+            }
+
+            function getImageSize(img) {
+                return {
+                    w: img.naturalWidth || img.width,
+                    h: img.naturalHeight || img.height
+                };
+            }
+
+            function loadImageFromFile(file) {
+                return new Promise((resolve, reject) => {
+                    if (!file.type.startsWith("image/")) {
+                        reject(new Error("Файл не является изображением"));
+                        return;
+                    }
+
+                    if (file.size > MAX_FILE_SIZE) {
+                        reject(new Error("Файл больше 20 MB"));
+                        return;
+                    }
+
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        const img = new Image();
+                        img.onload = () => resolve({ img, name: file.name, src: event.target.result });
+                        img.onerror = () => reject(new Error("Не удалось декодировать изображение"));
+                        img.src = event.target.result;
+                    };
+                    reader.onerror = () => reject(new Error("Ошибка чтения файла"));
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            function loadImageFromUrl(url) {
+                return new Promise((resolve, reject) => {
+                    const img = new Image();
+                    img.onload = () => resolve(img);
+                    img.onerror = () => reject(new Error("Не удалось загрузить фон из проекта"));
+                    img.src = url;
+                });
+            }
+
+            function drawDefaultBackground() {
+                const grad = ctx.createLinearGradient(0, 0, CANVAS_W, CANVAS_H);
+                grad.addColorStop(0, "#20395f");
+                grad.addColorStop(0.45, "#182c43");
+                grad.addColorStop(1, "#0f1726");
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+                ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+                for (let i = 0; i < 7; i += 1) {
+                    ctx.beginPath();
+                    ctx.arc(170 + i * 155, 165 + Math.sin(i) * 32, 90 + i * 8, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+                ctx.fillRect(0, CANVAS_H - 150, CANVAS_W, 150);
+            }
+
+            function drawCoverImage(img, x, y, w, h) {
+                const size = getImageSize(img);
+                const scale = Math.max(w / size.w, h / size.h);
+                const sw = w / scale;
+                const sh = h / scale;
+                const sx = (size.w - sw) / 2;
+                const sy = (size.h - sh) / 2;
+                ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+            }
+
+            function calcPlacement(img, totalCount, index) {
+                const size = getImageSize(img);
+                const maxGroupW = CANVAS_W * SCREENSHOT_MAX_RATIO;
+                const maxGroupH = CANVAS_H * SCREENSHOT_MAX_RATIO;
+                const gap = totalCount > 1 ? CANVAS_W * 0.035 : 0;
+                const availableW = maxGroupW - gap * (totalCount - 1);
+                const availableH = maxGroupH;
+                const slotW = availableW / totalCount;
+                const scale = Math.min(slotW / size.w, availableH / size.h, 1.2);
+                const w = size.w * scale;
+                const h = size.h * scale;
+                const slotX = (CANVAS_W - maxGroupW) / 2 + index * (slotW + gap);
+                const x = slotX + (slotW - w) / 2;
+                const y = (CANVAS_H - h) / 2;
+
+                return { x, y, w, h };
+            }
+
+            function renderPreview() {
+                ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+
+                if (backgroundImage) {
+                    drawCoverImage(backgroundImage, 0, 0, CANVAS_W, CANVAS_H);
+                } else {
+                    drawDefaultBackground();
+                }
+
+                if (screenshots.length === 0) {
+                    ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+                    ctx.font = "600 30px system-ui, sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText("Загрузите скриншоты", CANVAS_W / 2, CANVAS_H / 2);
+                    fileInfo.textContent = backgroundImage ? "Фон: " + backgroundName : "Фон: встроенный градиент";
+                    return;
+                }
+
+                screenshots.forEach((item, index) => {
+                    const placement = calcPlacement(item.img, screenshots.length, index);
+                    const radius = Math.min(18, placement.w * 0.03, placement.h * 0.03);
+
+                    ctx.save();
+                    ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+                    ctx.shadowBlur = 38;
+                    ctx.shadowOffsetY = 10;
+                    roundedRectPath(placement.x, placement.y, placement.w, placement.h, radius);
+                    ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
+                    ctx.fill();
+                    ctx.clip();
+                    ctx.drawImage(item.img, placement.x, placement.y, placement.w, placement.h);
+                    ctx.restore();
+
+                    ctx.save();
+                    roundedRectPath(placement.x, placement.y, placement.w, placement.h, radius);
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                    ctx.restore();
+                });
+
+                const names = screenshots.map((item) => item.name).join(" · ");
+                fileInfo.textContent = names + " · Фон: " + (backgroundImage ? backgroundName : "встроенный градиент");
+            }
+
+            function roundedRectPath(x, y, w, h, r) {
+                ctx.beginPath();
+                ctx.moveTo(x + r, y);
+                ctx.lineTo(x + w - r, y);
+                ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+                ctx.lineTo(x + w, y + h - r);
+                ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+                ctx.lineTo(x + r, y + h);
+                ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+                ctx.lineTo(x, y + r);
+                ctx.quadraticCurveTo(x, y, x + r, y);
+                ctx.closePath();
+            }
+
+            function clearChildren(node) {
+                while (node.firstChild) {
+                    node.removeChild(node.firstChild);
+                }
+            }
+
+            function updateUI() {
+                clearChildren(screenshotsContainer);
+
+                if (screenshots.length === 0) {
+                    const empty = document.createElement("div");
+                    empty.className = "empty";
+                    empty.textContent = "Нет загруженных скриншотов";
+                    screenshotsContainer.appendChild(empty);
+                } else {
+                    screenshots.forEach((item) => {
+                        const row = document.createElement("div");
+                        row.className = "shot-item";
+
+                        const image = document.createElement("img");
+                        image.src = item.src;
+                        image.alt = "";
+
+                        const name = document.createElement("div");
+                        name.className = "shot-name";
+                        name.title = item.name;
+                        name.textContent = item.name;
+
+                        const remove = document.createElement("button");
+                        remove.className = "remove-btn";
+                        remove.type = "button";
+                        remove.textContent = "×";
+                        remove.setAttribute("aria-label", "Удалить " + item.name);
+                        remove.addEventListener("click", () => removeScreenshot(item.id));
+
+                        row.append(image, name, remove);
+                        screenshotsContainer.appendChild(row);
+                    });
+                }
+
+                countLabel.textContent = String(screenshots.length);
+                clearBtn.disabled = screenshots.length === 0 && !hasCustomBackground;
+                downloadBtn.disabled = screenshots.length === 0;
+                renderPreview();
+            }
+
+            async function addScreenshots(fileList) {
+                const files = Array.from(fileList).filter((file) => file.type.startsWith("image/"));
+
+                if (files.length === 0) {
+                    setStatus("Выберите изображения PNG, JPG, WEBP или GIF.");
+                    return;
+                }
+
+                const remaining = MAX_FILES - screenshots.length;
+                if (remaining <= 0) {
+                    setStatus("Уже загружено максимум 3 скриншота.");
+                    return;
+                }
+
+                const selected = files.slice(0, remaining);
+                if (files.length > remaining) {
+                    setStatus("Добавлены первые " + remaining + " файла, остальные не поместились в лимит.");
+                }
+
+                try {
+                    for (const file of selected) {
+                        const result = await loadImageFromFile(file);
+                        screenshots.push({ ...result, id: nextId });
+                        nextId += 1;
+                    }
+
+                    if (files.length <= remaining) {
+                        setStatus("Скриншоты добавлены.");
+                    }
+                    updateUI();
+                } catch (error) {
+                    setStatus(error.message);
+                }
+            }
+
+            function removeScreenshot(id) {
+                screenshots = screenshots.filter((item) => item.id !== id);
+                setStatus("Скриншот удален.");
+                updateUI();
+            }
+
+            async function addBackground(file) {
+                try {
+                    const result = await loadImageFromFile(file);
+                    backgroundImage = result.img;
+                    backgroundName = result.name;
+                    hasCustomBackground = true;
+                    bgPreview.src = result.src;
+                    bgPreview.style.display = "block";
+                    setStatus("Фон обновлен.");
+                    updateUI();
+                } catch (error) {
+                    setStatus(error.message);
+                }
+            }
+
+            function resetBackground() {
+                hasCustomBackground = false;
+                backgroundName = DEFAULT_BACKGROUND_URL;
+                bgPreview.removeAttribute("src");
+                bgPreview.style.display = "none";
+                loadDefaultBackground();
+                setStatus("Фон сброшен.");
+                updateUI();
+            }
+
+            async function loadDefaultBackground() {
+                try {
+                    backgroundImage = await loadImageFromUrl(DEFAULT_BACKGROUND_URL);
+                    backgroundName = DEFAULT_BACKGROUND_URL;
+                } catch (error) {
+                    backgroundImage = null;
+                    backgroundName = "встроенный градиент";
+                    setStatus(error.message + ", используется градиент.");
+                }
+                updateUI();
+            }
+
+            function clearAll() {
+                screenshots = [];
+                resetBackground();
+                setStatus("Все очищено.");
+            }
+
+            function downloadImage() {
+                if (screenshots.length === 0) {
+                    setStatus("Сначала добавьте скриншоты.");
+                    return;
+                }
+
+                try {
+                    const link = document.createElement("a");
+                    link.download = "screenshot-composite.png";
+                    link.href = canvas.toDataURL("image/png");
+                    link.click();
+                    setStatus("PNG подготовлен.");
+                } catch (error) {
+                    setStatus("Не удалось скачать PNG: " + error.message);
+                }
+            }
+
+            function openFilePicker(options, callback) {
+                const input = document.createElement("input");
+                input.type = "file";
+                input.accept = "image/*";
+                input.multiple = Boolean(options.multiple);
+                input.addEventListener("change", () => {
+                    if (input.files.length) {
+                        callback(input.files);
+                    }
+                    input.remove();
+                });
+                input.click();
+            }
+
+            function bindDropZone(zone, onFiles) {
+                zone.addEventListener("dragover", (event) => {
+                    event.preventDefault();
+                    zone.classList.add("dragover");
+                });
+
+                zone.addEventListener("dragleave", () => {
+                    zone.classList.remove("dragover");
+                });
+
+                zone.addEventListener("drop", (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    zone.classList.remove("dragover");
+                    if (event.dataTransfer.files.length) {
+                        onFiles(event.dataTransfer.files);
+                    }
+                });
+            }
+
+            bindDropZone(dropZone, addScreenshots);
+            bindDropZone(bgDropZone, (files) => addBackground(files[0]));
+
+            dropZone.addEventListener("click", () => openFilePicker({ multiple: true }, addScreenshots));
+            bgDropZone.addEventListener("click", () => openFilePicker({ multiple: false }, (files) => addBackground(files[0])));
+
+            dropZone.addEventListener("keydown", (event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    openFilePicker({ multiple: true }, addScreenshots);
+                }
+            });
+
+            bgDropZone.addEventListener("keydown", (event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    openFilePicker({ multiple: false }, (files) => addBackground(files[0]));
+                }
+            });
+
+            resetBgBtn.addEventListener("click", resetBackground);
+            clearBtn.addEventListener("click", clearAll);
+            downloadBtn.addEventListener("click", downloadImage);
+
+            document.addEventListener("dragover", (event) => event.preventDefault());
+            document.addEventListener("drop", (event) => {
+                event.preventDefault();
+                if (!event.target.closest("#dropZone") && !event.target.closest("#bgDropZone")) {
+                    addScreenshots(event.dataTransfer.files);
+                }
+            });
+
+            loadDefaultBackground();
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Инструменты для изображений</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            background: #0f1420;
+            color: #edf2fb;
+            font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        .shell {
+            min-height: 100vh;
+            display: grid;
+            grid-template-rows: auto 1fr;
+        }
+
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: rgba(15, 20, 32, 0.94);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+        }
+
+        .topbar-inner {
+            width: min(1180px, 100%);
+            margin: 0 auto;
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        .brand {
+            min-width: 190px;
+        }
+
+        h1 {
+            color: #f7f9fd;
+            font-size: 18px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .subtitle {
+            color: #91a0b8;
+            font-size: 12px;
+            margin-top: 3px;
+        }
+
+        .tabs {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px;
+            background: #151e30;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+        }
+
+        .tab {
+            min-height: 38px;
+            border: 0;
+            border-radius: 9px;
+            background: transparent;
+            color: #aab6c8;
+            cursor: pointer;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 650;
+            padding: 8px 14px;
+            transition: color 0.18s, background 0.18s;
+            white-space: nowrap;
+        }
+
+        .tab:hover,
+        .tab:focus-visible {
+            color: #ffffff;
+            outline: none;
+        }
+
+        .tab[aria-selected="true"] {
+            background: #2e66d4;
+            color: #ffffff;
+        }
+
+        .open-link {
+            color: #9fb7ff;
+            font-size: 13px;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .open-link:hover,
+        .open-link:focus-visible {
+            color: #ffffff;
+            text-decoration: underline;
+        }
+
+        .stage {
+            min-height: 0;
+            background: #0f1420;
+        }
+
+        .app-frame {
+            width: 100%;
+            height: calc(100vh - 75px);
+            min-height: 720px;
+            border: 0;
+            display: none;
+            background: #0f1420;
+        }
+
+        .app-frame.active {
+            display: block;
+        }
+
+        @media (max-width: 720px) {
+            .topbar-inner {
+                align-items: stretch;
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .brand {
+                min-width: 0;
+            }
+
+            .tabs {
+                width: 100%;
+                overflow-x: auto;
+            }
+
+            .tab {
+                flex: 1 0 auto;
+            }
+
+            .open-link {
+                align-self: flex-start;
+            }
+
+            .app-frame {
+                height: calc(100vh - 142px);
+                min-height: 680px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="shell">
+        <header class="topbar">
+            <div class="topbar-inner">
+                <div class="brand">
+                    <h1>Инструменты для изображений</h1>
+                    <p class="subtitle">Скриншоты и ресайз в одном месте</p>
+                </div>
+
+                <nav class="tabs" role="tablist" aria-label="Проекты">
+                    <button class="tab" id="tab-screenshot" type="button" role="tab" aria-controls="panel-screenshot" data-app="screenshot">Генератор скриншотов</button>
+                    <button class="tab" id="tab-resizer" type="button" role="tab" aria-controls="panel-resizer" data-app="resizer">Ресайзер фото</button>
+                </nav>
+
+                <a class="open-link" id="openCurrent" href="apps/screenshot-generator/" target="_blank" rel="noopener">Открыть отдельно</a>
+            </div>
+        </header>
+
+        <main class="stage">
+            <iframe class="app-frame" id="panel-screenshot" title="Генератор скриншотов" src="apps/screenshot-generator/"></iframe>
+            <iframe class="app-frame" id="panel-resizer" title="Ресайзер фото" src="apps/resizer/"></iframe>
+        </main>
+    </div>
+
+    <script>
+        (function () {
+            const apps = {
+                screenshot: {
+                    tab: document.getElementById("tab-screenshot"),
+                    panel: document.getElementById("panel-screenshot"),
+                    href: "apps/screenshot-generator/"
+                },
+                resizer: {
+                    tab: document.getElementById("tab-resizer"),
+                    panel: document.getElementById("panel-resizer"),
+                    href: "apps/resizer/"
+                }
+            };
+
+            const openCurrent = document.getElementById("openCurrent");
+
+            function getInitialApp() {
+                const hash = window.location.hash.replace("#", "");
+                return Object.prototype.hasOwnProperty.call(apps, hash) ? hash : "screenshot";
+            }
+
+            function selectApp(name, updateHash) {
+                Object.entries(apps).forEach(([key, app]) => {
+                    const active = key === name;
+                    app.tab.setAttribute("aria-selected", active ? "true" : "false");
+                    app.tab.tabIndex = active ? 0 : -1;
+                    app.panel.classList.toggle("active", active);
+                });
+
+                openCurrent.href = apps[name].href;
+
+                if (updateHash) {
+                    history.replaceState(null, "", "#" + name);
+                }
+            }
+
+            Object.entries(apps).forEach(([name, app]) => {
+                app.tab.addEventListener("click", () => selectApp(name, true));
+            });
+
+            window.addEventListener("hashchange", () => selectApp(getInitialApp(), false));
+
+            selectApp(getInitialApp(), false);
+        })();
+    </script>
+</body>
+</html>

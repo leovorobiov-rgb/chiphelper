@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ресайзер фотографий</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <h1>Ресайзер фотографий</h1>
+      <p class="muted intro">Файлы обрабатываются только в вашем браузере, на сервер ничего не отправляется.</p>
+    </header>
+
+    <main class="main">
+      <section class="panel upload-panel" aria-labelledby="upload-heading">
+        <h2 id="upload-heading" class="sr-only">Загрузка изображений</h2>
+        <div
+          id="drop-zone"
+          class="drop-zone"
+          tabindex="0"
+          role="button"
+          aria-label="Перетащите изображения сюда или нажмите для выбора файлов"
+        >
+          <input
+            id="file-input"
+            class="file-input"
+            type="file"
+            accept="image/*"
+            multiple
+            aria-hidden="true"
+            tabindex="-1"
+          />
+          <div class="drop-zone-inner">
+            <span class="drop-icon" aria-hidden="true">⬆</span>
+            <p class="drop-title">Перетащите сюда файлы или нажмите для выбора</p>
+            <p class="muted drop-hint">PNG, JPEG, WebP и другие форматы изображений</p>
+          </div>
+        </div>
+
+        <div id="source-previews" class="thumb-grid source-previews" aria-live="polite"></div>
+      </section>
+
+      <section class="panel controls" aria-labelledby="controls-heading">
+        <h2 id="controls-heading" class="sr-only">Параметры и действия</h2>
+        <div class="controls-row">
+          <div
+            id="width-dropdown"
+            class="dropdown"
+            data-open="false"
+          >
+            <span id="width-label" class="control-label">Ширина (px)</span>
+            <button
+              type="button"
+              id="width-trigger"
+              class="dropdown-trigger"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              aria-labelledby="width-label width-value"
+            >
+              <span id="width-value" class="dropdown-value">2000</span>
+              <span class="dropdown-chevron" aria-hidden="true">▾</span>
+            </button>
+            <ul
+              id="width-list"
+              class="dropdown-list"
+              role="listbox"
+              aria-labelledby="width-label"
+              hidden
+            >
+              <li role="option" class="dropdown-option" data-value="500" tabindex="-1">500</li>
+              <li role="option" class="dropdown-option" data-value="1000" tabindex="-1">1000</li>
+              <li role="option" class="dropdown-option" data-value="1500" tabindex="-1">1500</li>
+              <li role="option" class="dropdown-option" data-value="2000" tabindex="-1" aria-selected="true">2000</li>
+              <li role="option" class="dropdown-option" data-value="2500" tabindex="-1">2500</li>
+            </ul>
+          </div>
+
+          <div class="actions">
+            <button type="button" id="btn-start" class="btn btn-primary" disabled>Старт</button>
+            <button type="button" id="btn-reset" class="btn btn-secondary">Сброс</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel results-panel" aria-labelledby="results-heading">
+        <h2 id="results-heading" class="section-title">Результаты</h2>
+        <p id="results-empty" class="muted">После обработки здесь появятся JPEG. Нажмите на миниатюру, чтобы скачать.</p>
+        <div id="result-previews" class="thumb-grid result-previews" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p class="muted">Обработка выполняется локально в браузере.</p>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
